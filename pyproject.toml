@@ -1,8 +1,8 @@
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-# Third-party ESP OTA uploader vendored verbatim.
-extend-exclude = ["tools/espota.py"]
+# Upstream ESPresense Python tooling is taken verbatim on each fork sync.
+extend-exclude = ["tools/espota.py", "tools/serial_log.py", "espotabatch.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]
