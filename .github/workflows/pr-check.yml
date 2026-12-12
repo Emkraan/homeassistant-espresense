@@ -21,7 +21,7 @@ jobs:
     with:
       runs-on: '["ubuntu-latest"]'
       # tools/espota.py is third-party code (Ivan Grokhotkov, Pascal Gollor, Hristo Gochkov and others), kept verbatim.
-      ruff-exclude: tools/espota.py,tools/serial_log.py,espotabatch.py
+      ruff-exclude: tools/espota.py,tools/serial_log.py,tools/check_stack_allocations.py,espotabatch.py
       # Upstream ESPresense roadmap text, kept verbatim (the fork holds only its own files to the dash rule).
       dash-exclude: PLATFORM_ROADMAP.md
 

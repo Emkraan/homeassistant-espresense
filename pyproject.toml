@@ -2,7 +2,7 @@
 line-length = 100
 target-version = "py312"
 # Upstream ESPresense Python tooling is taken verbatim on each fork sync.
-extend-exclude = ["tools/espota.py", "tools/serial_log.py", "espotabatch.py"]
+extend-exclude = ["tools/espota.py", "tools/serial_log.py", "espotabatch.py", "tools/check_stack_allocations.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]
