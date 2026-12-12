@@ -13,7 +13,6 @@
 #include "HttpWebServer.h"
 #include "Logger.h"
 #include "NTP.h"
-#include "NetWatchdog.h"
 #include "Network.h"
 #include "Inputs.h"
 #include "Outputs.h"
@@ -45,6 +44,7 @@
 #include "HX711.h"
 #include "I2C.h"
 #include "SHT.h"
+#include "SensirionSCD30.h"
 #include "SensirionSCD4x.h"
 #include "SensirionSGP30.h"
 #include "TSL2561.h"
@@ -63,7 +63,6 @@ bool sentDiscovery = false;  // Have we successfully sent discovery
 UBaseType_t bleStack = 0;
 
 int ethernetType = 0;
-int netLostMinutes = 0;  // net_lost_reboot setting; 0 = network-loss watchdog off
 std::string mqttUri, mqttUser, mqttPass, mqttCa;
 
 bool discovery, publishTele, publishDevices;
