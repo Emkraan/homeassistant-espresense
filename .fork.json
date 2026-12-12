@@ -1,7 +1,7 @@
 {
   "upstream": "ESPresense/ESPresense",
   "track": "release",
-  "base_tag": "v5.0.0",
+  "base_tag": "v5.0.1",
   "version_scheme": "{upstream}-emkraan.{n}",
   "deploy_check": {
     "kind": "ha_device_sw_version",
