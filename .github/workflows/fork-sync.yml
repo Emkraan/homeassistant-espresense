@@ -20,7 +20,7 @@ permissions:
 jobs:
   sync:
     if: github.event_name != 'push'
-    uses: Emkraan/.github/.github/workflows/reusable-fork-sync.yml@d6af3bb718291b7a847494a0981a4e4ea0d5b91d # 2026-12-17 main
+    uses: Emkraan/.github/.github/workflows/reusable-fork-sync.yml@11a99700bdd42681a3998f850d7df0b95e4f03e7 # v1.1.2
     with:
       mode: sync
       app-client-id: ${{ vars.DEPLOY_APP_ID }}
@@ -28,7 +28,7 @@ jobs:
       app-private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
   release:
     if: github.event_name == 'push'
-    uses: Emkraan/.github/.github/workflows/reusable-fork-sync.yml@d6af3bb718291b7a847494a0981a4e4ea0d5b91d # 2026-12-17 main
+    uses: Emkraan/.github/.github/workflows/reusable-fork-sync.yml@11a99700bdd42681a3998f850d7df0b95e4f03e7 # v1.1.2
     with:
       mode: release
       app-client-id: ${{ vars.DEPLOY_APP_ID }}
