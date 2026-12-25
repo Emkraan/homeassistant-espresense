@@ -1,10 +1,10 @@
+.DS_Store
 .clang_complete
 .gcc-flags.json
 .dblite
 Settings_*.h
 .vscode
 .scripts
-.DS_Store
 cmake-build-*
 build/
 
