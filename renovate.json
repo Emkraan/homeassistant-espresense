@@ -1,4 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>Emkraan/.github"]
+  "extends": ["github>Emkraan/.github"],
+  "packageRules": [
+    {
+      "description": "Files that come from upstream ESPresense get their versions from the fork sync, never from Renovate: a change here conflicts with the next sync, and the ESP-IDF version must move in every place at once. Security updates still come (vulnerabilityAlerts overrides this rule).",
+      "matchFileNames": [".crow/**", "ui/**"],
+      "enabled": false
+    }
+  ]
 }
