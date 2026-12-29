@@ -38,12 +38,13 @@
 
 ## Features
 
-This is a build of [ESPresense](https://github.com/ESPresense/ESPresense) that keeps everything upstream does and adds one setting.
+This is a build of [ESPresense](https://github.com/ESPresense/ESPresense) that keeps everything upstream does and adds a watchdog and a Home Assistant update entity.
 
 - **Network-loss watchdog** - the `net_lost_reboot` setting restarts the node when WiFi or the MQTT broker has been unreachable for the configured number of minutes (0 to 1440). The default is 0, which turns it off, so a node behaves exactly like upstream until you set it.
 - **Safe with no broker** - a node with no MQTT broker configured is never penalised for the missing broker, only for lost WiFi.
 - **Tested on the host** - the watchdog decision is a small pure function with unit tests that run without hardware (`test/run.sh`).
-- **Same updates as upstream** - nodes on this build check this repository's releases for new firmware, and each release is rebuilt from the latest upstream tag.
+- **Updates in Home Assistant** - every node announces an update entity (`Firmware`) with its own version and the newest release of this repository. It looks two minutes after boot and then every hour, and installs only when you press Install or an automation does.
+- **Follows upstream** - each release is rebuilt from the latest upstream tag.
 - **Everything else is upstream** - BLE scanning, distance filtering, Home Assistant MQTT discovery, ESPresense Companion support, and the web portal are unchanged.
 
 ---
@@ -78,9 +79,11 @@ Please also consider supporting the upstream project, whose work this build is m
 Firmware ships as GitHub Release assets, not a container image.
 
 1. Download `esp32.bin` (or your chip's file, for example `esp32c3.bin`) from the latest [release](https://github.com/Emkraan/homeassistant-espresense/releases).
-2. Update an existing ESPresense node over WiFi by sending it the release URL. Publish the URL as the payload to the node's `espresense/rooms/<room>/update/set` MQTT topic, for example `https://github.com/Emkraan/homeassistant-espresense/releases/latest/download/esp32.bin`.
+2. A node that already runs `v5.0.1-emkraan.3` or newer shows the update in Home Assistant: press Install, or call `update.install`. Move any other ESPresense node to this build over WiFi by sending it the release URL. Publish the URL as the payload to the node's `espresense/rooms/<room>/update/set` MQTT topic, for example `https://github.com/Emkraan/homeassistant-espresense/releases/latest/download/esp32.bin`.
 3. Open the node's web portal, set `net_lost_reboot` to the number of minutes you want (15 is a good start), and save. Restart the node once so the setting is read at boot.
 4. Check it: the settings page lists `net_lost_reboot`, and the node's uptime sensor resets after the restart.
+
+Update several nodes one at a time, and check that each is back on the new version before the next one. The `Auto Update` switch of the node does not do that: each node checks every 15 minutes and installs by itself.
 
 To go back to stock ESPresense, send the node the upstream release URL the same way.
 
@@ -151,6 +154,10 @@ See [BUILDING.md](BUILDING.md) for the full upstream build guide.
 
 **A node went back to stock firmware.** Its update setting still pointed upstream, or `auto_update` pulled an upstream release. Re-send this repository's release URL, and keep nodes on this build on versions from this repository.
 
+**The update entity shows no newest version.** The node could not reach github.com, or has less than 40 KB of free memory. It tries again within the hour; the serial console says why.
+
+**An update does not install.** The node restarts on its old version and publishes the reason to `espresense/rooms/<room>/update_error`.
+
 **Home Assistant still shows the old version.** The device record updates from the node's retained MQTT discovery message. Restart the node or republish discovery.
 
 ---
@@ -163,4 +170,4 @@ This project is licensed under the [GNU Affero General Public License v3.0](LICE
 
 ## Credits and Attribution
 
-This is a modified build of [ESPresense](https://github.com/ESPresense/ESPresense) by the ESPresense contributors, licensed AGPL-3.0. Modified by Emkraan, 2026: the `net_lost_reboot` watchdog setting and the update URL. Corresponding Source is this repository. See [NOTICE](NOTICE).
+This is a modified build of [ESPresense](https://github.com/ESPresense/ESPresense) by the ESPresense contributors, licensed AGPL-3.0. Modified by Emkraan, 2026: the `net_lost_reboot` watchdog setting, the update URL and the Home Assistant update entity. Corresponding Source is this repository. See [NOTICE](NOTICE).

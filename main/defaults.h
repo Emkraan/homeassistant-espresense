@@ -5,6 +5,14 @@
 #define CHECK_FOR_UPDATES_INTERVAL 900000
 #endif
 
+// Newest release for the Home Assistant update entity: ms from boot to the first look, and between looks.
+#ifndef RELEASE_CHECK_FIRST
+#define RELEASE_CHECK_FIRST 120000
+#endif
+#ifndef RELEASE_CHECK_INTERVAL
+#define RELEASE_CHECK_INTERVAL 3600000
+#endif
+
 // The update check's HTTPS HEAD peaks at 19-25 KB on a C3 and fails cleanly (no crash) once
 // mbedTLS can't get a ~4.7 KB block; it succeeded down to 30 KB free / 9 KB largest block
 // (HIL probe, 2026-10-29). Peak use plus MQTT_MIN_FREE_MEMORY keeps MQTT publishing through it.

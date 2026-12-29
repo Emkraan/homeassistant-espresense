@@ -44,6 +44,8 @@ bool sendBinarySensorDiscovery(const std::string& slug, const std::string& name,
 bool sendSensorDiscovery(const std::string& name, const std::string& entityCategory, const std::string& devClass = DEVICE_CLASS_NONE, const std::string& units = "", bool frcUpdate = false);
 
 bool sendButtonDiscovery(const std::string& name, const std::string& entityCategory);
+// State: JSON on ~/<slug>. Install writes to ~/update/set, where anything that is not a URL means the newest release.
+bool sendUpdateDiscovery(const std::string& name, const std::string& entityCategory);
 bool sendSwitchDiscovery(const std::string& name, const std::string& entityCategory);
 bool sendSwitchDiscovery(const std::string& slug, const std::string& name, const std::string& entityCategory);
 bool sendNumberDiscovery(const std::string& name, const std::string& entityCategory);

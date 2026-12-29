@@ -347,6 +347,22 @@ bool sendButtonDiscovery(const std::string& name, const std::string& entityCateg
     return announce(discoveryTopic);
 }
 
+bool sendUpdateDiscovery(const std::string& name, const std::string& entityCategory) {
+    auto slug = slugify(name);
+    commonDiscovery();
+    doc["~"] = roomsTopic;
+    doc["name"] = name;
+    doc["uniq_id"] = Sprintf("espresense_%06x_%s", (unsigned)CHIPID, slug.c_str());
+    doc["avty_t"] = "~/status";
+    doc["stat_t"] = "~/" + slug;
+    doc["cmd_t"] = "~/update/set";
+    doc["pl_inst"] = "latest";
+    doc["dev_cla"] = "firmware";
+    if (!entityCategory.empty()) doc["entity_category"] = entityCategory;
+    const std::string discoveryTopic = Sprintf("%s/update/espresense_%06x/%s/config", homeAssistantDiscoveryPrefix.c_str(), (unsigned)CHIPID, slug.c_str());
+    return announce(discoveryTopic);
+}
+
 bool sendSwitchDiscovery(const std::string& name, const std::string& entityCategory) {
     return sendSwitchDiscovery(slugify(name), name, entityCategory);
 }
