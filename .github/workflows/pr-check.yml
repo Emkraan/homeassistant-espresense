@@ -25,9 +25,17 @@ jobs:
       # Upstream ESPresense roadmap text, kept verbatim (the fork holds only its own files to the dash rule).
       dash-exclude: PLATFORM_ROADMAP.md
 
+  # A sync with upstream must not drop what this build adds. The sync to v5.0.1 did, unnoticed.
+  fork-patches:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check that the changes of this build are still in the source
+        run: ./test/fork_patches.sh
+
   ci:
     name: ci
-    needs: [base]
+    needs: [base, fork-patches]
     if: always()
     runs-on: ubuntu-latest
     steps:
