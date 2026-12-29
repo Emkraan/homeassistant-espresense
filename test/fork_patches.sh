@@ -18,6 +18,11 @@ grep -q 'github.com/Emkraan/homeassistant-espresense/releases/latest/download/' 
 if grep -nE 'return "https://(github.com/ESPresense|espresense.com)/' main/Updater.cpp; then
     fail "our own firmware address: an update would install the official firmware (main/Updater.cpp)"
 fi
+grep -q 'checkRelease();' main/Updater.cpp || fail "the look for the newest release (main/Updater.cpp)"
+grep -q 'sendUpdateDiscovery("Firmware"' main/Updater.cpp ||
+    fail "the Home Assistant update entity (main/Updater.cpp)"
+[ "$(grep -c 'sendFirmware()' main/Updater.cpp)" -ge 3 ] ||
+    fail "the state of the update entity (main/Updater.cpp)"
 
 [ "$failed" -eq 0 ] && echo "every change of this build is in the source"
 exit "$failed"

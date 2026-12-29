@@ -5,6 +5,7 @@
 #include "EspOta.h"
 #include "GUI.h"
 #include "HttpWebServer.h"
+#include "ReleaseCheck.h"
 #include "Settings.h"
 #include "defaults.h"
 #include "esp_crt_bundle.h"
@@ -18,6 +19,8 @@ namespace Updater {
 
 bool autoUpdateEnabled, prerelease, arduinoOtaEnabled;
 unsigned long lastFirmwareCheck = 0;
+unsigned long lastReleaseCheck = 0;
+Release newest;  // empty until the first check that got an answer
 unsigned short autoUpdateAttempts = 0;
 std::string updateUrl;
 
@@ -56,13 +59,9 @@ esp_err_t headEvent(esp_http_client_event_t* ev) {
     if (ev->event_id == HTTP_EVENT_ON_HEADER && strcasecmp(ev->header_key, "Location") == 0) location = ev->header_value;
     return ESP_OK;
 }
-}  // namespace
 
-// HEAD the release URL without following the redirect: a Location that lacks our version
-// marker is a newer build. Store it and reboot into the update path.
-void checkForUpdates() {
-    auto versionMarker = getVersionMarker();
-    if (versionMarker.empty()) return;
+// HEAD the release URL without following the redirect; true when `location` holds its target.
+bool headRelease() {
     auto url = getFirmwareUrl();
     Log.printf("Checking for new firmware version at '%s'\n", url.c_str());
     location.clear();
@@ -75,23 +74,56 @@ void checkForUpdates() {
     cfg.crt_bundle_attach = esp_crt_bundle_attach;
     cfg.user_agent = userAgent();
     esp_http_client_handle_t http = esp_http_client_init(&cfg);
-    if (!http) return;
+    if (!http) return false;
     esp_err_t err = esp_http_client_perform(http);
     int code = esp_http_client_get_status_code(http);
     esp_http_client_cleanup(http);
     if (err != ESP_OK) {
         Log.printf("Error on checking for update (%s)\n", esp_err_to_name(err));
-        return;
+        return false;
     }
-    if (code > 300 && code < 400) {
-        if (location.find(versionMarker) == std::string::npos) {
-            Log.printf("Found new version: %s\n", location.c_str());
-            spurt("/update", location);
-            Log.println("Rebooting to start update");
-            esp_restart();
-        }
-    } else
-        Log.printf("Error on checking for update (sc=%d)\n", code);
+    if (code > 300 && code < 400) return true;
+    Log.printf("Error on checking for update (sc=%d)\n", code);
+    return false;
+}
+
+// State of the update entity: the running version, and the newest release once known.
+bool sendFirmware() {
+#ifdef VERSION
+    doc.clear();
+    doc["installed_version"] = VERSION;
+    doc["in_progress"] = false;
+    if (!newest.tag.empty()) {
+        doc["latest_version"] = newest.tag;
+        doc["release_url"] = newest.url;
+    }
+    return pub((roomsTopic + "/firmware").c_str(), 0, true, doc);
+#else
+    return true;
+#endif
+}
+}  // namespace
+
+// A Location that lacks our version marker is a newer build. Store it and reboot into the
+// update path.
+void checkForUpdates() {
+    auto versionMarker = getVersionMarker();
+    if (versionMarker.empty() || !headRelease()) return;
+    if (location.find(versionMarker) == std::string::npos) {
+        Log.printf("Found new version: %s\n", location.c_str());
+        spurt("/update", location);
+        Log.println("Rebooting to start update");
+        esp_restart();
+    }
+}
+
+// Only tells Home Assistant what the newest release is; installing it is up to the update entity.
+void checkRelease() {
+    if (!headRelease()) return;
+    auto found = releaseFromLocation(location);
+    if (found.tag.empty()) return;
+    newest = found;
+    sendFirmware();
 }
 
 // The last HTTP status seen while updating, so a failure can say 404 rather than ESP_FAIL.
@@ -183,8 +215,13 @@ void Loop() {
     auto maxAlloc = maxAllocHeap();
     bool roomy = heap > UPDATE_CHECK_MIN_FREE_HEAP && maxAlloc > UPDATE_CHECK_MIN_MAX_ALLOC;
     if (arduinoOtaEnabled && roomy) EspOta::Start();
-    if (!autoUpdateEnabled) return;
     unsigned long now = millis();
+    // Without memory or a broker the check waits; it does not use up its turn.
+    if (roomy && Mqtt::connected() && releaseCheckDue(now, lastReleaseCheck, RELEASE_CHECK_FIRST, RELEASE_CHECK_INTERVAL)) {
+        lastReleaseCheck = now;
+        checkRelease();
+    }
+    if (!autoUpdateEnabled) return;
     if (now - lastFirmwareCheck > CHECK_FOR_UPDATES_INTERVAL) {
         lastFirmwareCheck = now;
         if (roomy)
@@ -199,12 +236,14 @@ bool SendOnline() {
     return pub((roomsTopic + "/arduino_ota").c_str(), 0, true, arduinoOtaEnabled ? "ON" : "OFF") &&
            pub((roomsTopic + "/auto_update").c_str(), 0, true, autoUpdateEnabled ? "ON" : "OFF") &&
            pub((roomsTopic + "/prerelease").c_str(), 0, true, prerelease ? "ON" : "OFF") &&
-           pub((roomsTopic + "/update_error").c_str(), 0, true, Settings::slurp("/update_error").c_str());
+           pub((roomsTopic + "/update_error").c_str(), 0, true, Settings::slurp("/update_error").c_str()) &&
+           sendFirmware();
 }
 
 bool SendDiscovery() {
     return sendSwitchDiscovery("Auto Update", EC_CONFIG) && sendSwitchDiscovery("Arduino OTA", EC_CONFIG) &&
-           sendSwitchDiscovery("Prerelease", EC_CONFIG) && sendButtonDiscovery("Update", EC_DIAGNOSTIC);
+           sendSwitchDiscovery("Prerelease", EC_CONFIG) && sendButtonDiscovery("Update", EC_DIAGNOSTIC) &&
+           sendUpdateDiscovery("Firmware", EC_CONFIG);
 }
 
 void ConnectToWifi(bool updating) {
@@ -233,6 +272,9 @@ bool Command(std::string& command, std::string& pay) {
         spurt("/prerelease", toStr(prerelease));
     } else if (command == "update") {
         spurt("/update", pay);
+        // Not retained: the retained state keeps the versions, and SendOnline clears this after the restart.
+        pub((roomsTopic + "/firmware").c_str(), 0, false, "{\"in_progress\":true}");
+        delay(200);
         esp_restart();
     } else
         return false;

@@ -14,6 +14,9 @@ Modifications by Emkraan (dated list, GPL-3.0 section 5(a) notice of changes):
               ast-grep, flawfinder, UI build workflows, Claude workflows) and added
               Emkraan repository standard files (CI gate, CODEOWNERS, renovate.json,
               SECURITY.md, this NOTICE, README.md).
+- 2026-12-29  Added a Home Assistant update entity (main/ReleaseCheck.h, main/Updater.cpp,
+              main/mqtt.cpp, main/mqtt.h, main/defaults.h): the node looks up the newest
+              release every hour and reports it next to its own version.
 
 Third-party components bundled by the firmware keep their own licenses; see the
 component directories and managed_components for each license.
